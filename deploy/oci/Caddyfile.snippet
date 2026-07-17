@@ -1,0 +1,12 @@
+flights.159-54-184-44.sslip.io {
+	encode zstd gzip
+
+	@authorized header Authorization "Bearer {$ALL_FLIGHTS_MCP_TOKEN}"
+	handle @authorized {
+		reverse_proxy all-flights-mcp:3000
+	}
+
+	handle {
+		respond "Unauthorized" 401
+	}
+}

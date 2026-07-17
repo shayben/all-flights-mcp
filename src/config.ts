@@ -1,5 +1,6 @@
 import type { FlightProvider } from "./types.js";
 import { DuffelProvider } from "./providers/duffel.js";
+import { GoogleFlightsProvider } from "./providers/google-flights.js";
 import { ItaMcpProvider } from "./providers/ita-mcp.js";
 import { SkyscannerProvider } from "./providers/skyscanner.js";
 import { StandardMcpProvider, type StandardMcpConfig } from "./providers/standard-mcp.js";
@@ -42,7 +43,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     new ItaMcpProvider({
       url: env.ITA_MCP_URL,
       bearerToken: env.ITA_MCP_BEARER_TOKEN,
-      defaultTimeoutMs: providerTimeoutMs,
+      command: env.ITA_MCP_COMMAND,
+      argsJson: env.ITA_MCP_ARGS_JSON,
+    }),
+    new GoogleFlightsProvider({
+      url: env.GOOGLE_FLIGHTS_MCP_URL,
+      bearerToken: env.GOOGLE_FLIGHTS_MCP_BEARER_TOKEN,
+      command: env.GOOGLE_FLIGHTS_MCP_COMMAND,
+      argsJson: env.GOOGLE_FLIGHTS_MCP_ARGS_JSON,
     }),
     new DuffelProvider({
       accessToken: env.DUFFEL_ACCESS_TOKEN,

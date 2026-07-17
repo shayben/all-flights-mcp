@@ -1,0 +1,32 @@
+services:
+  caddy:
+    env_file:
+      - ./all-flights-mcp.env
+
+  all-flights-mcp:
+    build: ./all-flights-mcp
+    container_name: jarvis-all-flights-mcp
+    restart: unless-stopped
+    env_file:
+      - ./all-flights-mcp.env
+    expose:
+      - "3000"
+    mem_limit: 512m
+    depends_on:
+      - itamx-mcp
+      - google-flights-mcp
+
+  google-flights-mcp:
+    build: ./all-flights-mcp/deploy/oci/fli
+    container_name: jarvis-google-flights-mcp
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8000"
+      FLI_MCP_DEFAULT_CURRENCY: USD
+      FLI_MCP_MAX_RESULTS: "100"
+      ALL_PROXY: socks5h://172.18.0.1:1080
+      HTTPS_PROXY: socks5h://172.18.0.1:1080
+    expose:
+      - "8000"
+    mem_limit: 512m

@@ -9,6 +9,7 @@ normalized, deduplicated result set.
 | Provider | Status | Inventory role |
 |---|---|---|
 | ITA Matrix | Supported through an existing Streamable HTTP ITA MCP | Fare research and routing |
+| Google Flights | Supported through the pinned Fli MCP | Live metasearch fares and Google booking links |
 | Duffel | Supported directly | Live NDC, GDS, and selected low-cost-carrier offers |
 | Skyscanner | Supported directly | Metasearch suppliers and booking deep links |
 | Standard MCP | Extensible adapter | Additional providers that implement this server's normalized `search_flights` schema |
@@ -65,6 +66,8 @@ Streamable HTTP at `http://127.0.0.1:3000/mcp`. The HTTP server also exposes
 Copy `.env.example` and enable any providers for which you have access:
 
 - `ITA_MCP_URL` and optional `ITA_MCP_BEARER_TOKEN`
+- or `ITA_MCP_COMMAND` and optional `ITA_MCP_ARGS_JSON` for a local stdio server
+- `GOOGLE_FLIGHTS_MCP_URL` or `GOOGLE_FLIGHTS_MCP_COMMAND=fli-mcp`
 - `DUFFEL_ACCESS_TOKEN`
 - `SKYSCANNER_API_KEY` plus market and locale
 
@@ -103,6 +106,22 @@ docker compose up -d --build
 When `MCP_BEARER_TOKEN` is set, `/mcp` requires
 `Authorization: Bearer <token>`. Use TLS in front of the container.
 
+### HomeAssistant OCI deployment
+
+The repository includes the deployment used by HomeAssistant. It runs beside
+the existing ITA MCP container and a pinned Fli Google Flights container, publishes
+`https://flights.159-54-184-44.sslip.io/mcp` through Caddy, stores the bearer
+token in Azure Key Vault, and registers the server in the agent's MCP registry.
+The OCI Fli container uses the existing residential SOCKS tunnel because
+Google returns empty inventory from the datacenter address.
+
+```powershell
+.\deploy-oci.ps1
+```
+
+Provider credentials can be added to `/opt/n8n/all-flights-mcp.env` before
+restarting the service. ITA is reached over the private Compose network.
+
 ## Normalization and deduplication
 
 Each offer retains its source, provider offer ID, total price, currency,
@@ -113,7 +132,8 @@ provider alternative remains attached.
 
 Prices are not currency-converted. ITA Matrix results are marked non-bookable
 because ITA does not return durable booking links. Always revalidate a selected
-offer before purchase.
+offer before purchase. Google Flights support uses an unofficial reverse-engineered
+interface provided by Fli; it may change without notice.
 
 ## Development
 

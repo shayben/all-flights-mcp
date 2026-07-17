@@ -58,6 +58,7 @@ export function dateTime(value: unknown): string {
   if (typeof value === "string") {
     return value;
   }
+
   const record = asRecord(value);
   const year = Number(record.year);
   const month = Number(record.month);
@@ -73,6 +74,28 @@ export function dateTime(value: unknown): string {
     .padStart(2, "0")}T${hour.toString().padStart(2, "0")}:${minute
     .toString()
     .padStart(2, "0")}:${second.toString().padStart(2, "0")}`;
+}
+
+export function normalizeDateTime(value: unknown): string {
+  if (typeof value !== "string") {
+    return dateTime(value);
+  }
+  return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(value)
+    ? value.replace(" ", "T")
+    : value;
+}
+
+export function humanDurationToMinutes(value: unknown): number | undefined {
+  const iso = durationToMinutes(value);
+  if (iso !== undefined || typeof value !== "string") {
+    return iso;
+  }
+  const hours = value.match(/(\d+)\s*(?:hr|hour)/i);
+  const minutes = value.match(/(\d+)\s*(?:min|minute)/i);
+  if (!hours && !minutes) {
+    return undefined;
+  }
+  return Number(hours?.[1] ?? 0) * 60 + Number(minutes?.[1] ?? 0);
 }
 
 export function cabinForDuffel(cabin: CabinClass): string {

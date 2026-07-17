@@ -20,7 +20,8 @@ import { callMcpTool } from "./mcp-client.js";
 interface ItaMcpOptions {
   url?: string;
   bearerToken?: string;
-  defaultTimeoutMs: number;
+  command?: string;
+  argsJson?: string;
 }
 
 export class ItaMcpProvider implements FlightProvider {
@@ -30,24 +31,30 @@ export class ItaMcpProvider implements FlightProvider {
   constructor(private readonly options: ItaMcpOptions) {}
 
   isConfigured(): boolean {
-    return Boolean(this.options.url);
+    return Boolean(this.options.url || this.options.command);
   }
 
   async search(
     request: FlightSearchRequest,
     signal: AbortSignal,
   ): Promise<ProviderSearchResult> {
-    if (!this.options.url) {
-      throw new Error("ITA_MCP_URL is not configured");
+    if (!this.options.url && !this.options.command) {
+      throw new Error("ITA_MCP_URL or ITA_MCP_COMMAND is not configured");
     }
     const started = Date.now();
+    const endpoint = this.options.url
+      ? {
+          url: this.options.url,
+          ...(this.options.bearerToken
+            ? { bearerToken: this.options.bearerToken }
+            : {}),
+        }
+      : {
+          command: this.options.command!,
+          args: this.parseArgs(),
+        };
     const result = await callMcpTool(
-      {
-        url: this.options.url,
-        ...(this.options.bearerToken
-          ? { bearerToken: this.options.bearerToken }
-          : {}),
-      },
+      endpoint,
       "search_flights",
       {
         source: request.origin,
@@ -58,7 +65,7 @@ export class ItaMcpProvider implements FlightProvider {
         max_stops: request.maxStops ?? null,
         adults: request.adults,
         currency: request.currency ?? null,
-        sort: "price",
+        sort: "default",
         limit: request.maxResults,
       },
       signal,
@@ -75,6 +82,22 @@ export class ItaMcpProvider implements FlightProvider {
       durationMs: Date.now() - started,
       complete: true,
     };
+  }
+
+  private parseArgs(): string[] {
+    if (!this.options.argsJson) {
+      return [];
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(this.options.argsJson);
+    } catch (error) {
+      throw new Error("ITA_MCP_ARGS_JSON is invalid JSON", { cause: error });
+    }
+    if (!Array.isArray(parsed) || !parsed.every((value) => typeof value === "string")) {
+      throw new Error("ITA_MCP_ARGS_JSON must be a JSON array of strings");
+    }
+    return parsed;
   }
 
   private normalize(value: unknown, request: FlightSearchRequest): ProviderOffer | undefined {
